@@ -7,7 +7,6 @@ import { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, MessageCircle, ArrowLeft, Heart, Info } from 'lucide-react';
-import { GoogleGenAI } from "@google/genai";
 import { useStore } from '../store';
 import ChatWindow from '../components/chat/ChatWindow';
 
@@ -48,31 +47,30 @@ export default function AISupport() {
     setIsProcessing(true);
     
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      const model = "gemini-3-flash-preview";
-      
-      const prompt = `You are "SoulBridge AI Guide", an emotionally intelligent, empathetic, and supportive mental health companion. 
-      The user is going through: ${user?.tags.join(', ')}. 
-      Their current intensity level is ${user?.intensity}/10.
-      Context: ${user?.currentStruggle}
-      
-      User said: "${userText}"
-      
-      Respond with deep empathy, active listening, and gentle validation. Keep it relatively concise (2-4 sentences). 
-      IMPORTANT: You are an AI, not a therapist. If the user mentions self-harm or high danger, gently suggest professional help. 
-      Avoid generic "I am sorry to hear that". Try to be human-centered.`;
-
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
+      const response = await fetch('/api/ai-support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: userText,
+          tags: user?.tags ?? [],
+          intensity: user?.intensity ?? 5,
+          currentStruggle: user?.currentStruggle ?? '',
+        }),
       });
+      const result: { response?: unknown; error?: unknown } = await response.json();
 
-      const responseText = response.text || "I'm here for you. Can you tell me more about that?";
+      if (!response.ok) {
+        throw new Error(typeof result.error === 'string' ? result.error : 'The AI guide is unavailable right now.');
+      }
+
+      if (typeof result.response !== 'string') {
+        throw new Error('The AI guide returned an unexpected response. Please try again.');
+      }
       
       addMessage({
         id: Math.random().toString(36).substr(2, 9),
         senderId: 'ai',
-        text: responseText,
+        text: result.response,
         timestamp: Date.now(),
         type: 'ai'
       });
@@ -81,7 +79,7 @@ export default function AISupport() {
       addMessage({
         id: 'error',
         senderId: 'ai',
-        text: "I'm having a little trouble connecting right now, but I'm still here with you. Take a deep breath.",
+        text: error instanceof Error ? error.message : 'The AI guide is unavailable right now. Please try again later.',
         timestamp: Date.now(),
         type: 'ai'
       });

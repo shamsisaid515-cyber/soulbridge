@@ -4,26 +4,23 @@ import { Server } from "socket.io";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
-import admin from "firebase-admin";
+import { initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
 import fs from "fs";
+import aiSupportHandler from "./api/ai-support.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Initialize Firebase Admin
 const firebaseConfig = JSON.parse(fs.readFileSync("./firebase-applet-config.json", "utf-8"));
-admin.initializeApp({
+const firebaseApp = initializeApp({
   projectId: firebaseConfig.projectId,
 });
 
-const db = admin.firestore();
-// Use the specific database ID if available
-const firestore = firebaseConfig.firestoreDatabaseId 
-  ? db.terminate().then(() => admin.firestore(firebaseConfig.firestoreDatabaseId))
-  : db;
-// Standard admin.firestore() is usually enough if it's the default, 
-// but AI Studio uses custom database IDs.
-const dbInstance = admin.firestore(firebaseConfig.firestoreDatabaseId);
+const dbInstance = firebaseConfig.firestoreDatabaseId
+  ? getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId)
+  : getFirestore(firebaseApp);
 
 async function startServer() {
   const app = express();
@@ -48,10 +45,14 @@ async function startServer() {
       socket.data.uid = userData.uid;
       
       // Update Firestore presence
-      await dbInstance.collection("users").doc(userData.uid).set({
-        isOnline: true,
-        lastSeen: new Date().toISOString()
-      }, { merge: true });
+      try {
+        await dbInstance.collection("users").doc(userData.uid).set({
+          isOnline: true,
+          lastSeen: new Date().toISOString()
+        }, { merge: true });
+      } catch (error) {
+        console.error("Failed to update Firestore presence:", error);
+      }
 
       io.emit("presence:update", Array.from(onlineUsers.entries()));
       console.log(`User ${userData.uid} is online`);
@@ -71,10 +72,14 @@ async function startServer() {
       const uid = socket.data.uid;
       if (uid) {
         onlineUsers.delete(uid);
-        await dbInstance.collection("users").doc(uid).set({
-          isOnline: false,
-          lastSeen: new Date().toISOString()
-        }, { merge: true });
+        try {
+          await dbInstance.collection("users").doc(uid).set({
+            isOnline: false,
+            lastSeen: new Date().toISOString()
+          }, { merge: true });
+        } catch (error) {
+          console.error("Failed to update Firestore presence:", error);
+        }
         
         io.emit("presence:update", Array.from(onlineUsers.entries()));
         console.log(`User ${uid} disconnected`);
@@ -84,6 +89,7 @@ async function startServer() {
 
   // API Routes
   app.use(express.json());
+  app.post("/api/ai-support", aiSupportHandler);
 
   app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });

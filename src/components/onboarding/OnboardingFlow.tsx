@@ -174,8 +174,8 @@ export default function OnboardingFlow() {
           </AnimatePresence>
         </div>
         
-        <p className="text-center mt-8 text-gray-400 text-sm flex items-center justify-center gap-2">
-          <Heart className="w-4 h-4" /> Your data is encrypted and secure.
+        <p className="text-center mt-8 text-[#F5B69A] text-sm">
+          Early preview. Avoid entering sensitive details; SoulBridge is not a crisis service.
         </p>
       </div>
     </div>
