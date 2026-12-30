@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
+import { getSupabase } from '../lib/supabase';
+import type { User } from '../types';
 import { 
   MessageSquare, 
   Sparkles, 
@@ -21,50 +23,101 @@ import ChatWindow from '../components/chat/ChatWindow';
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, match, isMatching, setIsMatching, setMatch, setActiveSession, activeSession, initSocket } = useStore();
+  const { user, match, isMatching, setIsMatching, setMatch, setActiveSession, activeSession } = useStore();
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (user?.id) {
-       initSocket(user.id, user.name || 'Anonymous');
+    let active = true;
+    let supabase: ReturnType<typeof getSupabase>;
+    try {
+      supabase = getSupabase();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Supabase is not configured.');
+      return () => { active = false; };
     }
-  }, [user?.id, initSocket]);
+
+    const refreshMatch = async () => {
+      const { data, error: matchError } = await supabase.rpc('get_active_match');
+      if (matchError) throw matchError;
+      const row = data?.[0];
+      if (active) {
+        setMatch(row ? toPeer(row) : null);
+        if (!row) setActiveSession(null);
+      }
+    };
+
+    void refreshMatch().catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Could not load your peer connection.');
+    });
+
+    const channel = supabase
+      .channel(`matches-${user?.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => {
+        void refreshMatch().catch((cause) => {
+          if (active) setError(cause instanceof Error ? cause.message : 'Could not refresh your peer connection.');
+        });
+      })
+      .subscribe();
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [setActiveSession, setMatch, user?.id]);
 
   const startMatching = async () => {
     setIsMatching(true);
+    setError('');
+    setNotice('');
     try {
-      const response = await fetch('/api/match/find', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          uid: user?.id,
-          tags: user?.tags,
-          intensity: user?.intensity
-        })
+      if (!user?.id) throw new Error('Your private session is not ready yet. Please reload and try again.');
+      const { data, error: matchError } = await getSupabase().rpc('request_peer_match', {
+        p_topics: user.tags,
+        p_intensity: user.intensity,
       });
-      const data = await response.json();
-      
+      if (matchError) throw matchError;
+
       // Artificial delay for scanning animation
       await new Promise(r => setTimeout(r, 2000));
-      
-      if (data.match) {
-        const peerId = data.match.participants.find((p: string) => p !== user?.id);
-        setMatch({
-          id: peerId,
-          name: 'Matched Peer',
-          isAnonymous: true,
-          onboarded: true,
-          tags: data.match.tags,
-          intensity: 5,
-          currentStruggle: ''
-        });
+
+      const row = data?.[0];
+      if (row) {
+        setMatch(toPeer(row));
       } else {
-        // Handle fallback or prompt UI
-        alert("No human peer found at the moment. Our AI support is always available.");
+        setNotice('No peer is available just yet. Your request is active for a short time; you can try again or talk with SoulAI.');
       }
-    } catch (e) {
-      console.error(e);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not start peer matching. Please try again.');
     } finally {
       setIsMatching(false);
+    }
+  };
+
+  const leaveMatch = async () => {
+    if (!match?.matchId) return;
+    setError('');
+    try {
+      const { error: leaveError } = await getSupabase().rpc('leave_match', { p_match_id: match.matchId });
+      if (leaveError) throw leaveError;
+      setMatch(null);
+      setActiveSession(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not close the peer connection.');
+    }
+  };
+
+  const signOut = async () => {
+    setError('');
+    try {
+      const { error: signOutError } = await getSupabase().auth.signOut();
+      if (signOutError) throw signOutError;
+      useStore.getState().setUser(null);
+      setMatch(null);
+      setActiveSession(null);
+      navigate('/');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not end your private session.');
     }
   };
 
@@ -74,14 +127,15 @@ export default function Dashboard() {
       return;
     }
     
-    if (match) {
+    if (match?.matchId) {
       setActiveSession({
+        matchId: match.matchId,
         targetUserId: match.id,
         messages: [
           {
             id: 'sys-1',
             senderId: 'system',
-            text: `You have been matched with ${match.name}. Both of you are experiencing ${match.tags[0].toLowerCase()}. Say hello!`,
+            text: `You have been matched with ${match.name}. You both selected ${match.tags[0]?.toLowerCase() ?? 'peer support'}. Say hello!`,
             timestamp: Date.now(),
             type: 'human',
             isSystem: true
@@ -124,10 +178,7 @@ export default function Dashboard() {
             <Settings className="w-6 h-6" />
           </button>
           <button 
-            onClick={() => {
-              useStore.getState().setUser(null);
-              navigate('/');
-            }}
+            onClick={() => void signOut()}
             className="p-3 text-[#FF4E4E]/60 hover:text-[#FF4E4E] transition-colors"
           >
             <LogOut className="w-6 h-6" />
@@ -139,7 +190,7 @@ export default function Dashboard() {
       <main className="flex-1 overflow-y-auto p-4 lg:p-10 space-y-8 relative">
         <header className="flex justify-between items-center mb-12">
           <div>
-            <h1 className="text-4xl font-sans font-light leading-tight">Good evening, <span className="text-[#8B93FF] italic">{user?.isAnonymous ? 'Friend' : user?.name}</span></h1>
+            <h1 className="text-4xl font-sans font-light leading-tight">Good evening, <span className="text-[#8B93FF] italic">{user?.isAnonymous ? 'Friend' : user?.name || 'Friend'}</span></h1>
             <p className="text-white/50 mt-1">We're glad <span className="text-[#8B93FF]/80">you're here.</span> How are you holding up?</p>
           </div>
           <div className="flex gap-4">
@@ -148,6 +199,11 @@ export default function Dashboard() {
              </button>
           </div>
         </header>
+        {(error || notice) && (
+          <p role={error ? 'alert' : 'status'} className={`rounded-2xl border px-4 py-3 text-sm ${error ? 'border-red-300/20 bg-red-400/10 text-red-200' : 'border-white/10 bg-white/5 text-white/60'}`}>
+            {error || notice}
+          </p>
+        )}
 
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Active Peer Card */}
@@ -213,7 +269,7 @@ export default function Dashboard() {
                       ))}
                     </div>
                   </div>
-                  <p className="text-white/40 italic font-light">"Both of you are navigating {match.tags[0].toLowerCase()}..."</p>
+                  <p className="text-white/40 italic font-light">"Both of you are navigating {match.tags[0]?.toLowerCase() ?? 'a similar moment'}..."</p>
                   <div className="flex gap-4 justify-center md:justify-start pt-2">
                     <button 
                       onClick={() => openChat()}
@@ -222,7 +278,7 @@ export default function Dashboard() {
                       Open Chat <ArrowRight className="w-4 h-4" />
                     </button>
                     <button 
-                      onClick={() => setMatch(null)}
+                      onClick={() => void leaveMatch()}
                       className="button-secondary"
                     >
                       Skip match
@@ -300,6 +356,25 @@ export default function Dashboard() {
       </main>
     </div>
   );
+}
+
+function toPeer(row: {
+  match_id: string;
+  peer_id: string;
+  peer_display_name: string;
+  peer_is_anonymous: boolean;
+  shared_topics: string[];
+}): User {
+  return {
+    id: row.peer_id,
+    matchId: row.match_id,
+    name: row.peer_display_name,
+    isAnonymous: row.peer_is_anonymous,
+    onboarded: true,
+    tags: row.shared_topics ?? [],
+    intensity: 5,
+    currentStruggle: '',
+  };
 }
 
 function HeartIcon(props: any) {

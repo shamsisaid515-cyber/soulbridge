@@ -5,7 +5,6 @@
 
 import { create } from 'zustand';
 import { User, Message, Match, Therapist, ChatSession } from './types';
-import { io, Socket } from 'socket.io-client';
 
 interface SoulBridgeState {
   user: User | null;
@@ -14,30 +13,20 @@ interface SoulBridgeState {
   matches: Match[];
   therapists: Therapist[];
   isMatching: boolean;
-  socket: Socket | null;
-  presenceList: Map<string, string>;
   
   // Actions
   setUser: (user: User | null) => void;
   setMatch: (match: User | null) => void;
   setActiveSession: (session: ChatSession | null) => void;
+  setSessionMessages: (messages: Message[]) => void;
   addMessage: (message: Message) => void;
   setIsMatching: (loading: boolean) => void;
   updateOnboarding: (data: Partial<User>) => void;
   completeOnboarding: () => void;
-  initSocket: (uid: string, name: string) => void;
 }
 
 export const useStore = create<SoulBridgeState>((set, get) => ({
-  user: {
-    id: `user_${Math.random().toString(36).substr(2, 9)}`,
-    name: '',
-    isAnonymous: true,
-    onboarded: false,
-    tags: [],
-    intensity: 5,
-    currentStruggle: '',
-  },
+  user: null,
   match: null,
   activeSession: null,
   matches: [],
@@ -60,14 +49,16 @@ export const useStore = create<SoulBridgeState>((set, get) => ({
     }
   ],
   isMatching: false,
-  socket: null,
-  presenceList: new Map(),
 
   setUser: (user) => set({ user }),
   setMatch: (match) => set({ match }),
   setActiveSession: (activeSession) => set({ activeSession }),
+  setSessionMessages: (messages) => set((state) => ({
+    activeSession: state.activeSession ? { ...state.activeSession, messages } : null
+  })),
   addMessage: (message) => set((state) => {
     if (!state.activeSession) return state;
+    if (state.activeSession.messages.some((item) => item.id === message.id)) return state;
     return {
       activeSession: {
         ...state.activeSession,
@@ -81,28 +72,5 @@ export const useStore = create<SoulBridgeState>((set, get) => ({
   })),
   completeOnboarding: () => set((state) => ({
     user: state.user ? { ...state.user, onboarded: true } : null
-  })),
-  initSocket: (uid, name) => {
-    const existingSocket = get().socket;
-    if (existingSocket) return;
-
-    const socket = io(); // Connects to the same host
-    
-    socket.on('connect', () => {
-      socket.emit('user:online', { uid, name });
-    });
-
-    socket.on('presence:update', (list: [string, any][]) => {
-      set({ presenceList: new Map(list.map(([id, info]) => [id, info.status])) });
-    });
-
-    socket.on('message:received', (message: Message) => {
-      // Re-use addMessage logic
-      if (message.senderId !== 'me') {
-        get().addMessage(message);
-      }
-    });
-
-    set({ socket });
-  }
+  }))
 }));

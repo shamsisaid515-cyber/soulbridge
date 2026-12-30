@@ -2,25 +2,22 @@
 <img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
 </div>
 
-# Run and deploy your AI Studio app
+# SoulBridge
 
-This contains everything you need to run your app locally.
-
-View your app in AI Studio: https://ai.studio/apps/8a99fe0a-5703-4c24-ab27-a48e9292dcc9
+SoulBridge is a peer-support preview with anonymous profiles, peer matching, realtime chat, and an optional AI reflection guide. It is not therapy, medical care, or an emergency service. Avoid entering sensitive personal information.
 
 ## Run Locally
 
-**Prerequisites:**  Node.js
+**Prerequisites:** Node.js
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env.local`.
+3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the Supabase project. Anonymous sign-ins must be enabled in Supabase Auth settings.
+4. Set `GEMINI_API_KEY` if you want to use AI support. Keep it server-side; never prefix it with `VITE_`.
+5. Run `npm run dev`.
 
 ## Deploy to Vercel
 
-The public website is a Vite static build. Connect this repository to Vercel and use the included `vercel.json`; deployments build with `npm run build` and serve `dist`. Pushes to the Vercel production branch trigger a production deployment, and other branches can be used for previews.
+The Vercel project uses the included `vercel.json`; deployments build with `npm run build` and serve `dist`. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for Production, Preview, and Development. Configure `GEMINI_API_KEY` as a server-side environment variable to enable AI support.
 
-The interactive app is still an early preview. Peer matching and real-time chat need a persistent backend and are not provided by a static Vercel deployment. AI responses use the server-side `/api/ai-support` function; configure `GEMINI_API_KEY` in Vercel's server environment to enable it. Never add the key as a `VITE_` variable or expose it in client code. Do not enter sensitive personal information in the preview.
+The Supabase migration in `database/migrations` defines the production schema, row-level security, matching functions, and Realtime publication. Apply new migration files to the intended Supabase project before deploying code that depends on them.

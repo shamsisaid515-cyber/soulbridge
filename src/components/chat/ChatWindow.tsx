@@ -4,19 +4,16 @@
  */
 
 import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { 
-  Send, 
-  X, 
-  ShieldAlert, 
-  MoreVertical, 
-  Smile, 
-  Paperclip,
-  ArrowBigRight
+  Send,
+  X,
 } from 'lucide-react';
 import { useStore } from '../../store';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { getSupabase } from '../../lib/supabase';
+import type { Message } from '../../types';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -29,14 +26,60 @@ interface ChatWindowProps {
 
 export default function ChatWindow({ onClose, isAISession = false }: ChatWindowProps) {
   const [inputText, setInputText] = useState('');
-  const { activeSession, addMessage, match, user, socket, presenceList } = useStore();
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const { activeSession, addMessage, setSessionMessages, match, user } = useStore();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (match?.id && socket) {
-      socket.emit('room:join', [user?.id, match.id].sort().join('_'));
+    const matchId = activeSession?.matchId;
+    if (!matchId || isAISession) return;
+
+    let active = true;
+    let supabase: ReturnType<typeof getSupabase>;
+    try {
+      supabase = getSupabase();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Supabase is not configured.');
+      return () => { active = false; };
     }
-  }, [match?.id, socket, user?.id]);
+    const loadMessages = async () => {
+      const { data, error: loadError } = await supabase
+        .from('messages')
+        .select('id, sender_id, body, created_at')
+        .eq('match_id', matchId)
+        .order('created_at', { ascending: true });
+
+      if (loadError) throw loadError;
+      if (active) {
+        const systemMessages = activeSession?.messages.filter((message) => message.isSystem) ?? [];
+        setSessionMessages([...systemMessages, ...(data ?? []).map(toMessage)]);
+      }
+    };
+
+    void loadMessages().catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Could not load messages.');
+    });
+
+    const channel = supabase
+      .channel(`messages-${matchId}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: `match_id=eq.${matchId}`,
+      }, (payload) => {
+        if (active) addMessage(toMessage(payload.new as MessageRow));
+      })
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' && active) setError('Live chat could not connect. Messages will still be saved.');
+      });
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [activeSession?.matchId, addMessage, isAISession, setSessionMessages]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -44,30 +87,47 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
     }
   }, [activeSession?.messages]);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!inputText.trim()) return;
+    const text = inputText.trim();
+    setError('');
 
-    const matchId = isAISession ? 'ai' : [user?.id, match?.id].sort().join('_');
-    const newMessage = {
-      id: Math.random().toString(36).substr(2, 9),
-      senderId: 'me',
-      text: inputText,
-      timestamp: Date.now(),
-      type: isAISession ? 'ai' : 'human' as any,
-      matchId
-    };
-
-    addMessage(newMessage);
-    
-    if (socket && !isAISession) {
-      socket.emit('message:send', newMessage);
+    if (isAISession) {
+      addMessage({
+        id: crypto.randomUUID(),
+        senderId: 'me',
+        text,
+        timestamp: Date.now(),
+        type: 'ai',
+      });
+      setInputText('');
+      return;
     }
-    
-    setInputText('');
+
+    if (!activeSession?.matchId || !user?.id) {
+      setError('The peer connection is no longer active.');
+      return;
+    }
+
+    setSending(true);
+    try {
+      const { data, error: sendError } = await getSupabase()
+        .from('messages')
+        .insert({ match_id: activeSession.matchId, body: text })
+        .select('id, sender_id, body, created_at')
+        .single();
+      if (sendError) throw sendError;
+      addMessage(toMessage(data));
+      setInputText('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Your message could not be sent. Please try again.');
+    } finally {
+      setSending(false);
+    }
   };
 
   const targetName = isAISession ? "AI Guide" : (match?.name || "Peer");
-  const isOnline = isAISession || (match?.id && presenceList.get(match.id) === 'online');
+  const isOnline = isAISession;
 
   return (
     <div className={cn(
@@ -95,7 +155,7 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
               isOnline ? "text-green-400" : "text-white/20"
             )}>
               <span className={cn("w-1 h-1 rounded-full", isOnline ? "bg-green-400" : "bg-white/10")} />
-              {isOnline ? 'Online' : 'Offline'}
+              {isOnline ? 'Ready to chat' : 'Peer support'}
             </p>
           </div>
         </div>
@@ -127,7 +187,7 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
              );
           }
 
-          const isMe = msg.senderId === 'me';
+          const isMe = msg.senderId === 'me' || msg.senderId === user?.id;
           return (
             <motion.div
               key={msg.id}
@@ -173,15 +233,16 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                handleSend();
+                void handleSend();
               }
             }}
+            disabled={sending}
             placeholder="Type something safe..."
             className="bg-transparent flex-1 px-4 text-sm outline-none placeholder:text-white/20 h-10"
           />
           <button 
-            onClick={handleSend}
-            disabled={!inputText.trim()}
+            onClick={() => void handleSend()}
+            disabled={!inputText.trim() || sending}
             className={cn(
               "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
               inputText.trim() 
@@ -192,11 +253,29 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
             <Send className="w-5 h-5" />
           </button>
         </div>
+        {error && <p role="alert" className="mt-2 text-center text-xs text-red-300">{error}</p>}
         <div className="mt-3 flex justify-center gap-6">
-           <span className="text-[9px] text-white/20 uppercase tracking-[0.2em] font-bold">Encryption v2.4 Active</span>
-           <span className="text-[9px] text-white/20 uppercase tracking-[0.2em] font-bold">Privacy Shield</span>
+           <span className="text-[9px] text-white/20 uppercase tracking-[0.2em] font-bold">Saved to this conversation</span>
+           <span className="text-[9px] text-white/20 uppercase tracking-[0.2em] font-bold">Visible to matched peers</span>
         </div>
       </footer>
     </div>
   );
+}
+
+interface MessageRow {
+  id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+}
+
+function toMessage(row: MessageRow): Message {
+  return {
+    id: row.id,
+    senderId: row.sender_id,
+    text: row.body,
+    timestamp: new Date(row.created_at).getTime(),
+    type: 'human',
+  };
 }

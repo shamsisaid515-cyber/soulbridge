@@ -3,13 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useStore } from '../../store';
 import { ChevronRight, ChevronLeft, Heart, Ghost, User } from 'lucide-react';
-
-import { db } from '../../lib/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { ensureAnonymousSession, getSupabase, restoreProfile } from '../../lib/supabase';
 
 const STEPS = [
   {
@@ -33,26 +31,69 @@ const TAGS = ['Grief', 'Anxiety', 'Stress', 'Relationships', 'Depression', 'Work
 
 export default function OnboardingFlow() {
   const [step, setStep] = useState(0);
-  const { user, updateOnboarding, completeOnboarding } = useStore();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const { user, setUser, updateOnboarding, completeOnboarding } = useStore();
+
+  useEffect(() => {
+    let active = true;
+
+    const initialize = async () => {
+      try {
+        const authUser = await ensureAnonymousSession();
+        const profile = await restoreProfile();
+        if (!active) return;
+
+        setUser(profile ?? {
+          id: authUser.id,
+          name: '',
+          isAnonymous: true,
+          onboarded: false,
+          tags: [],
+          intensity: 5,
+          currentStruggle: '',
+        });
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : 'Could not connect to the account service.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void initialize();
+    return () => { active = false; };
+  }, [setUser]);
 
   const handleNext = async () => {
     if (step < STEPS.length - 1) {
       setStep(step + 1);
     } else {
-      // Save to Firebase before completing
-      if (user) {
-        try {
-          await setDoc(doc(db, 'users', user.id), {
-            ...user,
-            onboarded: true,
-            isOnline: true,
-            lastSeen: new Date().toISOString()
-          });
-        } catch (e) {
-          console.error("Error saving profile:", e);
-        }
+      if (!user?.id) {
+        setError('Your private session is not ready yet. Please try again.');
+        return;
       }
-      completeOnboarding();
+
+      setSaving(true);
+      setError('');
+      try {
+        const { error: saveError } = await getSupabase()
+          .from('profiles')
+          .upsert({
+            id: user.id,
+            display_name: user.isAnonymous ? null : user.name.trim() || null,
+            is_anonymous: user.isAnonymous,
+            topics: user.tags,
+            intensity: user.intensity,
+            updated_at: new Date().toISOString(),
+          });
+        if (saveError) throw saveError;
+        completeOnboarding();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Your profile could not be saved. Please try again.');
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
@@ -61,6 +102,10 @@ export default function OnboardingFlow() {
   };
 
   const currentStep = STEPS[step];
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center p-6 text-white/60">Preparing your private session…</div>;
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6">
@@ -90,21 +135,32 @@ export default function OnboardingFlow() {
               </div>
 
               {step === 0 && (
-                <div className="grid grid-cols-2 gap-4">
-                  <button
-                    onClick={() => updateOnboarding({ isAnonymous: true })}
-                    className={`p-6 rounded-3xl border-2 transition-all flex flex-col items-center gap-4 ${user?.isAnonymous ? 'border-[#8B93FF] bg-[#8B93FF]/10' : 'border-white/5 hover:border-white/10'}`}
-                  >
-                    <Ghost className={`w-10 h-10 ${user?.isAnonymous ? 'text-[#8B93FF]' : 'text-white/20'}`} />
-                    <span className="font-semibold text-sm tracking-tight">Anonymous</span>
-                  </button>
-                  <button
-                    onClick={() => updateOnboarding({ isAnonymous: false })}
-                    className={`p-6 rounded-3xl border-2 transition-all flex flex-col items-center gap-4 ${!user?.isAnonymous ? 'border-[#8B93FF] bg-[#8B93FF]/10' : 'border-white/5 hover:border-white/10'}`}
-                  >
-                    <User className={`w-10 h-10 ${!user?.isAnonymous ? 'text-[#8B93FF]' : 'text-white/20'}`} />
-                    <span className="font-semibold text-sm tracking-tight">Use Name</span>
-                  </button>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <button
+                      onClick={() => updateOnboarding({ isAnonymous: true })}
+                      className={`p-6 rounded-3xl border-2 transition-all flex flex-col items-center gap-4 ${user?.isAnonymous ? 'border-[#8B93FF] bg-[#8B93FF]/10' : 'border-white/5 hover:border-white/10'}`}
+                    >
+                      <Ghost className={`w-10 h-10 ${user?.isAnonymous ? 'text-[#8B93FF]' : 'text-white/20'}`} />
+                      <span className="font-semibold text-sm tracking-tight">Anonymous</span>
+                    </button>
+                    <button
+                      onClick={() => updateOnboarding({ isAnonymous: false })}
+                      className={`p-6 rounded-3xl border-2 transition-all flex flex-col items-center gap-4 ${!user?.isAnonymous ? 'border-[#8B93FF] bg-[#8B93FF]/10' : 'border-white/5 hover:border-white/10'}`}
+                    >
+                      <User className={`w-10 h-10 ${!user?.isAnonymous ? 'text-[#8B93FF]' : 'text-white/20'}`} />
+                      <span className="font-semibold text-sm tracking-tight">Use Name</span>
+                    </button>
+                  </div>
+                  {!user?.isAnonymous && (
+                    <input
+                      value={user?.name ?? ''}
+                      onChange={(event) => updateOnboarding({ name: event.target.value })}
+                      maxLength={80}
+                      placeholder="Name to use (optional)"
+                      className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 outline-none focus:ring-2 focus:ring-[#8B93FF]/20 text-white/80"
+                    />
+                  )}
                 </div>
               )}
 
@@ -166,10 +222,11 @@ export default function OnboardingFlow() {
                   </button>
                 )}
                 <button onClick={handleNext} className="button-primary flex-1 flex justify-center items-center gap-2">
-                  {step === STEPS.length - 1 ? 'Start Healing' : 'Continue'}
+                  {saving ? 'Saving…' : step === STEPS.length - 1 ? 'Start Healing' : 'Continue'}
                   <ChevronRight className="w-5 h-5" />
                 </button>
               </div>
+              {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
             </motion.div>
           </AnimatePresence>
         </div>

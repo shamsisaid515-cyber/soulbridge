@@ -6,6 +6,7 @@
 export interface User {
   id: string;
   name: string;
+  matchId?: string;
   avatar?: string;
   isAnonymous: boolean;
   onboarded: boolean;
@@ -43,6 +44,7 @@ export interface Therapist {
 }
 
 export interface ChatSession {
+  matchId: string;
   targetUserId: string;
   messages: Message[];
   isAI: boolean;

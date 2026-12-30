@@ -19,6 +19,7 @@ export default function AISupport() {
     // Initialize AI session if not exists
     if (!activeSession || !activeSession.isAI) {
       setActiveSession({
+        matchId: 'ai',
         targetUserId: 'ai-guide',
         messages: [
           {
