@@ -9,11 +9,52 @@ import { useNavigate } from 'react-router-dom';
 import { Sparkles, MessageCircle, ArrowLeft, Heart, Info } from 'lucide-react';
 import { useStore } from '../store';
 import ChatWindow from '../components/chat/ChatWindow';
+import {
+  isAiSupportConfiguration,
+  isAiSupportError,
+  isAiSupportSuccess,
+  type AiSupportRequest,
+  type AiSupportStatus,
+} from '../lib/ai-support-contract';
 
 export default function AISupport() {
   const navigate = useNavigate();
   const { user, setActiveSession, activeSession, addMessage } = useStore();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [aiStatus, setAiStatus] = useState<AiSupportStatus>('checking');
+  const [aiStatusMessage, setAiStatusMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    void fetch('/api/ai-support')
+      .then(async (response) => {
+        const result: unknown = await response.json();
+        if (!isAiSupportConfiguration(result)) {
+          throw new Error('The AI service returned an unexpected configuration response.');
+        }
+        if (result.configured !== response.ok) {
+          throw new Error('The AI service returned an inconsistent configuration status.');
+        }
+        if (active) {
+          if (result.configured) {
+            setAiStatus('configured');
+            setAiStatusMessage('');
+          } else {
+            setAiStatus('unavailable');
+            setAiStatusMessage('error' in result ? result.error : 'AI support is unavailable right now.');
+          }
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setAiStatus('unavailable');
+          setAiStatusMessage('The AI service could not be reached. Please try again later.');
+        }
+      });
+
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     // Initialize AI session if not exists
@@ -42,29 +83,31 @@ export default function AISupport() {
     if (activeSession?.isAI && lastMessage && lastMessage.senderId === 'me' && !isProcessing) {
       handleAIResponse(lastMessage.text);
     }
-  }, [activeSession?.messages]);
+  }, [activeSession?.messages, aiStatus]);
 
   const handleAIResponse = async (userText: string) => {
+    if (aiStatus !== 'configured') return;
     setIsProcessing(true);
     
     try {
+      const request: AiSupportRequest = {
+        message: userText,
+        tags: user?.tags ?? [],
+        intensity: user?.intensity ?? 5,
+        currentStruggle: user?.currentStruggle ?? '',
+      };
       const response = await fetch('/api/ai-support', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: userText,
-          tags: user?.tags ?? [],
-          intensity: user?.intensity ?? 5,
-          currentStruggle: user?.currentStruggle ?? '',
-        }),
+        body: JSON.stringify(request),
       });
-      const result: { response?: unknown; error?: unknown } = await response.json();
+      const result: unknown = await response.json();
 
       if (!response.ok) {
-        throw new Error(typeof result.error === 'string' ? result.error : 'The AI guide is unavailable right now.');
+        throw new Error(isAiSupportError(result) ? result.error : 'The AI guide is unavailable right now.');
       }
 
-      if (typeof result.response !== 'string') {
+      if (!isAiSupportSuccess(result)) {
         throw new Error('The AI guide returned an unexpected response. Please try again.');
       }
       
@@ -78,7 +121,7 @@ export default function AISupport() {
     } catch (error) {
       console.error("AI Error:", error);
       addMessage({
-        id: 'error',
+        id: crypto.randomUUID(),
         senderId: 'ai',
         text: error instanceof Error ? error.message : 'The AI guide is unavailable right now. Please try again later.',
         timestamp: Date.now(),
@@ -113,7 +156,12 @@ export default function AISupport() {
       </header>
 
       <div className="flex-1 min-h-0 glass-card !rounded-t-none border-t-0 bg-transparent">
-        <ChatWindow onClose={() => navigate('/dashboard')} isAISession={true} />
+        {aiStatus === 'unavailable' && (
+          <p role="status" className="border-b border-white/10 bg-[#EFAE93]/10 px-6 py-3 text-sm text-[#F2B69B]">
+            {aiStatusMessage || 'AI support is unavailable right now.'} Peer support is still available.
+          </p>
+        )}
+        <ChatWindow onClose={() => navigate('/dashboard')} isAISession aiAvailability={aiStatus} />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

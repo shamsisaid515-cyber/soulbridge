@@ -14,7 +14,7 @@ async function startServer() {
   const PORT = 3000;
 
   app.use(express.json());
-  app.post("/api/ai-support", aiSupportHandler);
+  app.all("/api/ai-support", aiSupportHandler);
 
   app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });

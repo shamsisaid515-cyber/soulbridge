@@ -14,6 +14,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { getSupabase } from '../../lib/supabase';
 import type { Message } from '../../types';
+import type { AiSupportStatus } from '../../lib/ai-support-contract';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -22,9 +23,10 @@ function cn(...inputs: ClassValue[]) {
 interface ChatWindowProps {
   onClose: () => void;
   isAISession?: boolean;
+  aiAvailability?: AiSupportStatus;
 }
 
-export default function ChatWindow({ onClose, isAISession = false }: ChatWindowProps) {
+export default function ChatWindow({ onClose, isAISession = false, aiAvailability = 'configured' }: ChatWindowProps) {
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -127,7 +129,8 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
   };
 
   const targetName = isAISession ? "AI Guide" : (match?.name || "Peer");
-  const isOnline = isAISession;
+  const isOnline = isAISession && aiAvailability === 'configured';
+  const canSend = !sending && (!isAISession || aiAvailability === 'configured');
 
   return (
     <div className={cn(
@@ -155,7 +158,13 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
               isOnline ? "text-[#A8D8B8]" : "text-[#F5ECE7]/60"
             )}>
               <span className={cn("w-1 h-1 rounded-full", isOnline ? "bg-green-400" : "bg-white/10")} />
-              {isOnline ? 'Ready to chat' : 'Peer support'}
+              {isAISession
+                ? aiAvailability === 'configured'
+                  ? 'Service configured'
+                  : aiAvailability === 'checking'
+                    ? 'Checking availability'
+                    : 'Unavailable'
+                : 'Peer support'}
             </p>
           </div>
         </div>
@@ -236,13 +245,13 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
                 void handleSend();
               }
             }}
-            disabled={sending}
+            disabled={!canSend}
             placeholder="Type something safe..."
             className="bg-transparent flex-1 px-4 text-sm outline-none placeholder:text-[#F5ECE7]/60 h-10"
           />
           <button 
             onClick={() => void handleSend()}
-            disabled={!inputText.trim() || sending}
+            disabled={!inputText.trim() || !canSend}
             className={cn(
               "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
               inputText.trim() 
@@ -255,8 +264,12 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
         </div>
         {error && <p role="alert" className="mt-2 text-center text-xs text-red-300">{error}</p>}
         <div className="mt-3 flex justify-center gap-6">
-           <span className="text-[9px] text-[#F5ECE7]/65 uppercase tracking-[0.2em] font-bold">Saved to this conversation</span>
-           <span className="text-[9px] text-[#F5ECE7]/65 uppercase tracking-[0.2em] font-bold">Visible to matched peers</span>
+           <span className="text-[9px] text-[#F5ECE7]/65 uppercase tracking-[0.2em] font-bold">
+             {isAISession ? 'Only in this session' : 'Saved to this conversation'}
+           </span>
+           <span className="text-[9px] text-[#F5ECE7]/65 uppercase tracking-[0.2em] font-bold">
+             {isAISession ? 'Only visible to you' : 'Visible to matched peers'}
+           </span>
         </div>
       </footer>
     </div>

@@ -18,7 +18,7 @@ const STEPS = [
   {
     id: 'struggle',
     title: "What are you going through?",
-    description: "Knowing a bit about your situation helps us find the right connection."
+    description: "Your selected topics guide peer matching. The optional note stays in this session and is sent to the AI provider only if you use SoulAI."
   },
   {
     id: 'intensity',

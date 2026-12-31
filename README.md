@@ -20,4 +20,4 @@ SoulBridge is a peer-support preview with anonymous profiles, peer matching, rea
 
 The Vercel project uses the included `vercel.json`; deployments build with `npm run build` and serve `dist`. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for Production, Preview, and Development. Configure `GEMINI_API_KEY` as a server-side environment variable to enable AI support.
 
-The Supabase migration in `database/migrations` defines the production schema, row-level security, matching functions, and Realtime publication. Apply new migration files to the intended Supabase project before deploying code that depends on them.
+The Supabase migration in `database/migrations` defines the production schema, row-level security, matching functions, and Realtime publication. The client uses generated public-schema types in `src/lib/database.types.ts`; regenerate them whenever the schema changes. Apply new migration files to the intended Supabase project before deploying code that depends on them.

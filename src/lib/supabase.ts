@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient, type User as SupabaseUser } from '@supabase/supabase-js';
 import type { User } from '../types';
+import type { Database } from './database.types';
 
-let client: SupabaseClient | undefined;
+let client: SupabaseClient<Database> | undefined;
 let sessionPromise: Promise<SupabaseUser> | null = null;
 
 export function getSupabase() {
@@ -13,7 +14,7 @@ export function getSupabase() {
   }
 
   if (!client) {
-    client = createClient(url, publishableKey, {
+    client = createClient<Database>(url, publishableKey, {
       auth: {
         autoRefreshToken: true,
         detectSessionInUrl: true,
