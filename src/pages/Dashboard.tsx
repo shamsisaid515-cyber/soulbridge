@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
 import { getSupabase } from '../lib/supabase';
@@ -24,6 +24,7 @@ import ChatWindow from '../components/chat/ChatWindow';
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user, match, isMatching, setIsMatching, setMatch, setActiveSession, activeSession } = useStore();
+  const prefersReducedMotion = useReducedMotion();
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -150,36 +151,36 @@ export default function Dashboard() {
   return (
     <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-transparent">
       {/* Sidebar */}
-      <aside className="w-full lg:w-24 border-b lg:border-r border-white/5 flex lg:flex-col items-center py-4 lg:py-8 px-4 justify-between z-20 backdrop-blur-md bg-black/10">
+      <aside className="w-full lg:w-24 border-b lg:border-r border-white/10 flex lg:flex-col items-center py-4 lg:py-8 px-4 justify-between z-20 bg-[#2E2229]">
         <div className="flex lg:flex-col items-center gap-8">
-          <div className="w-12 h-12 bg-gradient-to-tr from-[#8B93FF] to-[#D291FF] rounded-2xl flex items-center justify-center shadow-lg">
+          <div className="w-12 h-12 bg-gradient-to-tr from-[#EFAE93] to-[#D3A0B7] rounded-2xl flex items-center justify-center shadow-lg">
             <HeartIcon className="text-black w-6 h-6" />
           </div>
           <nav className="flex lg:flex-col gap-6">
-            <button className="p-3 text-[#8B93FF] bg-[#8B93FF]/10 rounded-2xl">
+            <button className="p-3 text-[#EFAE93] bg-[#EFAE93]/10 rounded-2xl">
               <MessageSquare className="w-6 h-6" />
             </button>
             <button 
               onClick={() => navigate('/therapists')}
-              className="p-3 text-white/40 hover:text-white transition-colors"
+              className="p-3 text-[#F5ECE7]/70 hover:text-[#FFF7F1] transition-colors"
             >
               <Stethoscope className="w-6 h-6" />
             </button>
             <button 
               onClick={() => navigate('/ai-support')}
-              className="p-3 text-white/40 hover:text-white transition-colors"
+              className="p-3 text-[#F5ECE7]/70 hover:text-[#FFF7F1] transition-colors"
             >
               <Sparkles className="w-6 h-6" />
             </button>
           </nav>
         </div>
         <div className="flex lg:flex-col gap-6">
-          <button className="p-3 text-white/40 hover:text-white transition-colors">
+          <button className="p-3 text-[#F5ECE7]/70 hover:text-[#FFF7F1] transition-colors">
             <Settings className="w-6 h-6" />
           </button>
           <button 
             onClick={() => void signOut()}
-            className="p-3 text-[#FF4E4E]/60 hover:text-[#FF4E4E] transition-colors"
+            className="p-3 text-[#E37870]/80 hover:text-[#F09187] transition-colors"
           >
             <LogOut className="w-6 h-6" />
           </button>
@@ -190,8 +191,8 @@ export default function Dashboard() {
       <main className="flex-1 overflow-y-auto p-4 lg:p-10 space-y-8 relative">
         <header className="flex justify-between items-center mb-12">
           <div>
-            <h1 className="text-4xl font-sans font-light leading-tight">Good evening, <span className="text-[#8B93FF] italic">{user?.isAnonymous ? 'Friend' : user?.name || 'Friend'}</span></h1>
-            <p className="text-white/50 mt-1">We're glad <span className="text-[#8B93FF]/80">you're here.</span> How are you holding up?</p>
+            <h1 className="text-4xl font-sans font-light leading-tight">Good evening, <span className="text-[#EFAE93] italic">{user?.isAnonymous ? 'Friend' : user?.name || 'Friend'}</span></h1>
+            <p className="text-[#F5ECE7]/75 mt-1">We're glad <span className="text-[#F2B69B]">you're here.</span> How are you holding up?</p>
           </div>
           <div className="flex gap-4">
              <button className="button-danger">
@@ -208,7 +209,7 @@ export default function Dashboard() {
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Active Peer Card */}
           <section className="lg:col-span-2 space-y-6">
-            <h2 className="text-[10px] font-bold text-white/30 uppercase tracking-[0.2em] px-2">Your Peer Connection</h2>
+            <h2 className="text-[10px] font-bold text-[#F5ECE7]/65 uppercase tracking-[0.2em] px-2">Your Peer Connection</h2>
             
             {!match && !isMatching && (
               <motion.div 
@@ -216,11 +217,11 @@ export default function Dashboard() {
                 className="glass-card p-12 text-center space-y-6 border-dashed"
               >
                 <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mx-auto border border-white/5">
-                  <UserPlus className="w-10 h-10 text-[#8B93FF]/60" />
+                  <UserPlus className="w-10 h-10 text-[#EFAE93]/80" />
                 </div>
                 <div>
                   <h3 className="text-2xl font-light mb-2">Find your bridge</h3>
-                  <p className="text-white/40 max-w-sm mx-auto font-light leading-relaxed">
+                  <p className="text-[#F5ECE7]/70 max-w-sm mx-auto font-light leading-relaxed">
                     We'll match you with someone going through similar experiences. You can stop or skip anytime.
                   </p>
                 </div>
@@ -237,15 +238,15 @@ export default function Dashboard() {
               <div className="glass-card p-12 text-center space-y-8 min-h-[300px] flex flex-col justify-center">
                 <div className="relative w-24 h-24 mx-auto">
                    <motion.div 
-                    animate={{ scale: [1, 1.5, 1], opacity: [0.1, 0.3, 0.1] }}
-                    transition={{ repeat: Infinity, duration: 3 }}
-                    className="absolute inset-0 bg-[#8B93FF]/20 rounded-full"
+                    animate={prefersReducedMotion ? { opacity: 0.18 } : { scale: [1, 1.42, 1], opacity: [0.1, 0.28, 0.1] }}
+                    transition={prefersReducedMotion ? { duration: 0 } : { repeat: Infinity, duration: 3.4, ease: 'easeInOut' }}
+                    className="absolute inset-0 bg-[#EFAE93]/20 rounded-full"
                    />
-                   <div className="absolute inset-4 bg-gradient-to-tr from-[#8B93FF] to-[#D291FF] rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(139,147,255,0.4)]">
+                   <div className="absolute inset-4 bg-gradient-to-tr from-[#EFAE93] to-[#D3A0B7] rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(239,174,147,0.28)]">
                       <div className="w-3 h-3 bg-white rounded-full animate-pulse" />
                    </div>
                 </div>
-                <p className="text-xl font-light text-[#8B93FF] italic">Scanning for a safe presence...</p>
+                <p role="status" aria-live="polite" className="text-xl font-light text-[#F2B69B] italic">Scanning for a safe presence...</p>
               </div>
             )}
 
@@ -255,21 +256,21 @@ export default function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 className="glass-card p-10 flex flex-col md:flex-row gap-10 items-center bg-white/[0.04]"
               >
-                <div className="w-24 h-24 bg-gradient-to-b from-[#8B93FF] to-[#1e293b] rounded-[40px] flex items-center justify-center text-white/90 font-light text-4xl border border-white/10">
+                <div className="w-24 h-24 bg-gradient-to-b from-[#EFAE93] to-[#60424D] rounded-[40px] flex items-center justify-center text-[#38242A] font-light text-4xl border border-white/15">
                   {match.name[0]}
                 </div>
                 <div className="flex-1 text-center md:text-left space-y-6">
                   <div>
-                    <h3 className="text-3xl font-light tracking-tight">{match.name} <span className="text-xs text-white/30 ml-2 font-bold uppercase tracking-widest leading-none">• Peer Support</span></h3>
+                    <h3 className="text-3xl font-light tracking-tight">{match.name} <span className="text-xs text-[#F5ECE7]/65 ml-2 font-bold uppercase tracking-widest leading-none">• Peer Support</span></h3>
                     <div className="flex flex-wrap gap-2 mt-4 justify-center md:justify-start">
                       {match.tags.map(t => (
-                        <span key={t} className="px-3 py-1 bg-white/5 text-white/60 rounded-full text-[10px] font-bold uppercase tracking-widest border border-white/10">
+                        <span key={t} className="px-3 py-1 bg-white/5 text-[#F5ECE7]/80 rounded-full text-[10px] font-bold uppercase tracking-widest border border-white/10">
                           {t}
                         </span>
                       ))}
                     </div>
                   </div>
-                  <p className="text-white/40 italic font-light">"Both of you are navigating {match.tags[0]?.toLowerCase() ?? 'a similar moment'}..."</p>
+                  <p className="text-[#F5ECE7]/70 italic font-light">"Both of you are navigating {match.tags[0]?.toLowerCase() ?? 'a similar moment'}..."</p>
                   <div className="flex gap-4 justify-center md:justify-start pt-2">
                     <button 
                       onClick={() => openChat()}
@@ -292,22 +293,22 @@ export default function Dashboard() {
           {/* Right Column */}
           <section className="space-y-8">
              <div className="glass-card p-8 space-y-6 bg-white/[0.02]">
-                <h2 className="text-[10px] font-bold text-[#8B93FF] uppercase tracking-[0.2em]">Support Center</h2>
+                <h2 className="text-[10px] font-bold text-[#F2B69B] uppercase tracking-[0.2em]">Support Center</h2>
                 <div className="grid gap-4">
                    <button 
                     onClick={() => navigate('/ai-support')}
                     className="w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition-all"
                    >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center">
-                          <Sparkles className="w-5 h-5 text-indigo-400" />
+                        <div className="w-10 h-10 rounded-xl bg-[#D3A0B7]/15 flex items-center justify-center">
+                        <Sparkles className="w-5 h-5 text-[#D3A0B7]" />
                         </div>
                         <div className="text-left">
                           <p className="text-sm font-medium">Talk to SoulAI</p>
-                          <p className="text-[10px] text-white/40 font-light">Instant, non-judgmental support</p>
+                          <p className="text-[10px] text-[#F5ECE7]/70 font-light">Instant, non-judgmental support</p>
                         </div>
                       </div>
-                      <div className="w-2 h-2 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.6)]"></div>
+                      <div className="w-2 h-2 rounded-full bg-[#D3A0B7] shadow-[0_0_8px_rgba(211,160,183,0.35)]"></div>
                    </button>
                    <button 
                     onClick={() => navigate('/therapists')}
@@ -319,24 +320,24 @@ export default function Dashboard() {
                         </div>
                         <div className="text-left">
                           <p className="text-sm font-medium">Therapist</p>
-                          <p className="text-[10px] text-white/40 font-light">Book professional sessions</p>
+                          <p className="text-[10px] text-[#F5ECE7]/70 font-light">Book professional sessions</p>
                         </div>
                       </div>
-                      <span className="text-[10px] text-white/20 font-bold">4 MIN</span>
+                      <span className="text-[10px] text-[#F5ECE7]/60 font-bold">4 MIN</span>
                    </button>
                 </div>
              </div>
 
-             <div className="glass-card p-8 bg-gradient-to-br from-[#8B93FF]/10 to-transparent flex flex-col min-h-[220px]">
-                <h2 className="text-[10px] font-bold text-white/30 uppercase tracking-[0.2em] mb-4">Daily Reflection</h2>
+             <div className="glass-card p-8 bg-gradient-to-br from-[#EFAE93]/10 to-transparent flex flex-col min-h-[220px]">
+                <h2 className="text-[10px] font-bold text-[#F5ECE7]/65 uppercase tracking-[0.2em] mb-4">Daily Reflection</h2>
                 <div className="space-y-8 flex flex-col justify-center flex-1">
-                   <p className="text-xl font-light text-white/80 leading-snug italic">"How heavy is your heart feeling right now?"</p>
+                   <p className="text-xl font-light text-[#F5ECE7]/90 leading-snug italic">"How heavy is your heart feeling right now?"</p>
                    <div className="space-y-4">
                       <div className="relative w-full h-1 bg-white/10 rounded-full">
-                         <div className="absolute left-0 top-0 h-full w-1/3 bg-[#8B93FF] rounded-full shadow-[0_0_12px_rgba(139,147,255,0.4)]" />
-                         <div className="absolute left-1/3 -top-2 w-5 h-5 bg-white border-4 border-[#8B93FF] rounded-full shadow-lg" />
+                         <div className="absolute left-0 top-0 h-full w-1/3 bg-[#EFAE93] rounded-full shadow-[0_0_12px_rgba(239,174,147,0.3)]" />
+                         <div className="absolute left-1/3 -top-2 w-5 h-5 bg-[#FFF7F1] border-4 border-[#EFAE93] rounded-full shadow-lg" />
                       </div>
-                      <div className="flex justify-between text-[10px] text-white/20 uppercase font-bold tracking-[0.1em]">
+                      <div className="flex justify-between text-[10px] text-[#F5ECE7]/60 uppercase font-bold tracking-[0.1em]">
                         <span>Light</span>
                         <span>Balanced</span>
                         <span>Heavy</span>

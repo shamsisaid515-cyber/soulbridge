@@ -7,25 +7,31 @@
 }
 
 :root {
-  --bg-dark: #0A0B10;
-  --ink: #E0E0E6;
-  --accent-primary: #8B93FF;
-  --accent-secondary: #D291FF;
-  --error: #FF4E4E;
-  --glass-bg: rgba(255, 255, 255, 0.03);
-  --glass-border: rgba(255, 255, 255, 0.1);
+  --bg-dark: #241a20;
+  --ink: #f5ece7;
+  --accent-primary: #efae93;
+  --accent-secondary: #d3a0b7;
+  --error: #e37870;
+  --glass-bg: rgba(255, 238, 228, 0.06);
+  --glass-border: rgba(255, 232, 220, 0.14);
+  --app-surface: #34262d;
 }
 
 @layer base {
   body {
-    @apply font-sans bg-[#0A0B10] text-[#E0E0E6] antialiased selection:bg-[#8B93FF]/30;
+    @apply font-sans bg-[#241A20] text-[#F5ECE7] antialiased selection:bg-[#EFAE93]/35;
+  }
+
+  :focus-visible {
+    outline: 3px solid #efae93;
+    outline-offset: 3px;
   }
 }
 
 @layer components {
   .atmosphere-gradient {
     @apply fixed inset-0 -z-10 overflow-hidden pointer-events-none;
-    background: #0A0B10;
+    background: #241a20;
   }
 
   .atmosphere-blobs {
@@ -33,42 +39,61 @@
   }
 
   .blob-1 {
-    @apply absolute -top-[20%] -left-[10%] w-[600px] h-[600px] bg-[#3B3486] rounded-full blur-[120px];
+    @apply absolute -top-[20%] -left-[10%] w-[600px] h-[600px] bg-[#774d61] rounded-full blur-[120px];
   }
 
   .blob-2 {
-    @apply absolute top-[40%] -right-[10%] w-[500px] h-[500px] bg-[#172554] rounded-full blur-[120px];
+    @apply absolute top-[40%] -right-[10%] w-[500px] h-[500px] bg-[#704a3e] rounded-full blur-[120px];
   }
 
   .blob-3 {
-    @apply absolute -bottom-[10%] left-[30%] w-[400px] h-[400px] bg-[#6366f1] opacity-20 rounded-full blur-[100px];
+    @apply absolute -bottom-[10%] left-[30%] w-[400px] h-[400px] bg-[#bd786e] opacity-20 rounded-full blur-[100px];
   }
 
   .glass-card {
-    @apply bg-white/[0.03] backdrop-blur-xl border border-white/10 shadow-2xl rounded-3xl overflow-hidden;
+    @apply border shadow-2xl rounded-3xl overflow-hidden;
   }
 
   .button-primary {
-    @apply px-8 py-3 rounded-full font-medium transition-all duration-300 bg-[#8B93FF] text-black hover:bg-[#7a82ff] active:scale-[0.98] disabled:opacity-30;
+    @apply px-8 py-3 rounded-full font-medium transition-all duration-300 bg-[#EFAE93] text-[#38242A] hover:bg-[#FFC0A6] active:scale-[0.98] disabled:opacity-50;
   }
 
   .button-secondary {
-    @apply px-8 py-3 rounded-full font-medium transition-all duration-300 bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 active:scale-[0.98];
+    @apply px-8 py-3 rounded-full font-medium transition-all duration-300 bg-[#FFF1E8]/[0.06] border border-[#FFF1E8]/[0.16] text-[#F5ECE7]/90 hover:bg-[#FFF1E8]/[0.12] active:scale-[0.98];
   }
 
   .button-ghost {
-    @apply px-4 py-2 rounded-full text-xs font-medium text-white/60 hover:text-white transition-colors;
+    @apply px-4 py-2 rounded-full text-xs font-medium text-[#F5ECE7]/70 hover:text-[#FFF7F1] transition-colors;
   }
 
   .button-danger {
-    @apply flex items-center gap-4 p-4 rounded-3xl bg-[#FF4E4E]/10 border border-[#FF4E4E]/30 text-[#FF4E4E] hover:bg-[#FF4E4E]/20 transition-all;
+    @apply flex items-center gap-4 p-4 rounded-3xl bg-[#E37870]/10 border border-[#E37870]/35 text-[#F09187] hover:bg-[#E37870]/20 transition-all;
   }
 
   .nav-blur {
-    @apply border-b border-white/5 backdrop-blur-md bg-black/20;
+    @apply border-b border-[#FFF1E8]/[0.1];
+    background: #2e2229;
   }
+}
+
+.glass-card {
+  background-color: var(--app-surface);
+  border-color: var(--glass-border);
+  box-shadow: 0 1.1rem 2.8rem rgba(12, 7, 10, 0.24);
+  backdrop-filter: none;
 }
 
 .mask-fade-y {
   mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -18,15 +18,15 @@ export default function Therapists() {
         <div className="space-y-4">
           <button 
             onClick={() => navigate('/dashboard')}
-            className="flex items-center gap-2 text-white/40 hover:text-white transition-colors group text-sm font-medium"
+            className="flex items-center gap-2 text-[#F5ECE7]/70 hover:text-[#FFF7F1] transition-colors group text-sm font-medium"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             Return to Bridge
           </button>
-          <h1 className="text-5xl font-sans font-light tracking-tight">Professional <span className="text-[#8B93FF] italic">Healers</span></h1>
-          <p className="text-white/40 text-lg font-light leading-relaxed max-w-xl">Licensed therapists who specialize in your specific journey and emotional needs.</p>
+          <h1 className="text-5xl font-sans font-light tracking-tight">Professional <span className="text-[#EFAE93] italic">Healers</span></h1>
+          <p className="text-[#F5ECE7]/70 text-lg font-light leading-relaxed max-w-xl">Licensed therapists who specialize in your specific journey and emotional needs.</p>
         </div>
-        <div className="flex items-center gap-2 text-[#8B93FF] bg-[#8B93FF]/10 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest border border-[#8B93FF]/30">
+        <div className="flex items-center gap-2 text-[#F2B69B] bg-[#EFAE93]/10 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest border border-[#EFAE93]/30">
            <ShieldCheck className="w-4 h-4" /> 100% Verified Presence
         </div>
       </header>
@@ -46,8 +46,8 @@ export default function Therapists() {
                 alt={therapist.name}
                 className="w-32 h-32 rounded-[40px] object-cover shadow-2xl border border-white/10"
               />
-              <div className="absolute -bottom-2 -right-2 bg-[#0A0B10] p-1.5 rounded-full border border-white/10 shadow-lg">
-                <div className="bg-[#8B93FF] p-1 rounded-full">
+              <div className="absolute -bottom-2 -right-2 bg-[#241A20] p-1.5 rounded-full border border-white/10 shadow-lg">
+                <div className="bg-[#EFAE93] p-1 rounded-full">
                   <Star className="text-black w-3 h-3 fill-current" />
                 </div>
               </div>
@@ -59,7 +59,7 @@ export default function Therapists() {
                   <h3 className="text-2xl font-light tracking-tight">{therapist.name}</h3>
                   <div className="flex flex-wrap gap-2 mt-3">
                     {therapist.specialties.map(s => (
-                      <span key={s} className="text-[9px] font-bold uppercase tracking-widest text-[#8B93FF] bg-[#8B93FF]/10 px-2 py-0.5 rounded border border-[#8B93FF]/20">
+                      <span key={s} className="text-[9px] font-bold uppercase tracking-widest text-[#F2B69B] bg-[#EFAE93]/10 px-2 py-0.5 rounded border border-[#EFAE93]/25">
                         {s}
                       </span>
                     ))}
@@ -67,11 +67,11 @@ export default function Therapists() {
                 </div>
                 <div className="text-right">
                   <span className="text-xl font-light font-sans text-white/90">{therapist.price}</span>
-                  <p className="text-[9px] text-white/20 uppercase font-bold tracking-widest mt-1">Per Session</p>
+                  <p className="text-[9px] text-[#F5ECE7]/65 uppercase font-bold tracking-widest mt-1">Per Session</p>
                 </div>
               </div>
 
-              <p className="text-white/40 text-sm leading-relaxed line-clamp-2 font-light">
+              <p className="text-[#F5ECE7]/70 text-sm leading-relaxed line-clamp-2 font-light">
                 {therapist.bio}
               </p>
 
@@ -88,17 +88,17 @@ export default function Therapists() {
         ))}
 
         {/* Call to Action */}
-        <div className="lg:col-span-2 glass-card p-12 bg-gradient-to-r from-[#8B93FF]/5 to-transparent border-dashed border border-white/10 flex flex-col items-center text-center space-y-6 mt-8">
+        <div className="lg:col-span-2 glass-card p-12 bg-gradient-to-r from-[#EFAE93]/5 to-transparent border-dashed border border-white/10 flex flex-col items-center text-center space-y-6 mt-8">
            <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center border border-white/5 shadow-xl">
-              <ShieldCheck className="w-8 h-8 text-[#8B93FF]" />
+              <ShieldCheck className="w-8 h-8 text-[#EFAE93]" />
            </div>
            <div>
               <h4 className="text-3xl font-light italic tracking-tight">Looking for something specific?</h4>
-              <p className="text-white/40 max-w-sm mt-3 font-light leading-relaxed">
+              <p className="text-[#F5ECE7]/70 max-w-sm mt-3 font-light leading-relaxed">
                 Our care team can manually match you with specialized therapists based on your onboarding profile and history.
               </p>
            </div>
-           <button className="button-secondary text-[#8B93FF] border-[#8B93FF]/30 hover:bg-[#8B93FF]/10 h-auto self-center">
+           <button className="button-secondary text-[#F2B69B] border-[#EFAE93]/35 hover:bg-[#EFAE93]/10 h-auto self-center">
              Connect with Care Support
            </button>
         </div>

@@ -92,22 +92,22 @@ export default function AISupport() {
   return (
     <div className="h-screen flex flex-col items-center p-4 lg:p-10">
       <div className="w-full max-w-4xl flex-1 flex flex-col gap-6">
-      <header className="px-6 py-4 border-b border-white/5 flex justify-between items-center bg-black/20 backdrop-blur-md rounded-t-[40px]">
+      <header className="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-[#34262D] rounded-t-[40px]">
         <div className="flex items-center gap-4">
            <button 
             onClick={() => navigate('/dashboard')}
-            className="p-2 hover:bg-white/5 rounded-full transition-all text-white/40 hover:text-white"
+            className="p-2 hover:bg-white/5 rounded-full transition-all text-[#F5ECE7]/70 hover:text-[#FFF7F1]"
            >
             <ArrowLeft className="w-6 h-6" />
            </button>
            <div>
               <h1 className="text-xl font-sans font-light flex items-center gap-2">
-                AI Support Space <Sparkles className="w-5 h-5 text-[#8B93FF]" />
+                AI Support Space <Sparkles className="w-5 h-5 text-[#EFAE93]" />
               </h1>
-              <p className="text-[10px] text-white/20 font-bold uppercase tracking-widest pl-0.5">Private & Secure</p>
+              <p className="text-[10px] text-[#F5ECE7]/65 font-bold uppercase tracking-widest pl-0.5">Private & Secure</p>
            </div>
         </div>
-        <button className="px-6 py-2 bg-[#FF4E4E]/10 text-[#FF4E4E] border border-[#FF4E4E]/30 rounded-full text-[10px] font-bold uppercase tracking-widest hover:bg-[#FF4E4E]/20 transition-all">
+        <button className="px-6 py-2 bg-[#E37870]/10 text-[#F09187] border border-[#E37870]/35 rounded-full text-[10px] font-bold uppercase tracking-widest hover:bg-[#E37870]/20 transition-all">
           Distress Exit
         </button>
       </header>
@@ -127,8 +127,8 @@ export default function AISupport() {
             key={i}
             className="glass-card p-6 flex flex-col items-center gap-3 hover:bg-white/5 transition-all group bg-white/[0.01]"
            >
-             <item.icon className="w-6 h-6 text-[#8B93FF]/60 group-hover:scale-110 group-hover:text-[#8B93FF] transition-all" />
-             <span className="text-[9px] font-bold text-white/30 uppercase tracking-[0.2em]">{item.label}</span>
+             <item.icon className="w-6 h-6 text-[#EFAE93]/75 group-hover:scale-110 group-hover:text-[#F2B69B] transition-all" />
+             <span className="text-[9px] font-bold text-[#F5ECE7]/65 uppercase tracking-[0.2em]">{item.label}</span>
            </button>
          ))}
       </div>

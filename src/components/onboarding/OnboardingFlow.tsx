@@ -110,11 +110,19 @@ export default function OnboardingFlow() {
   return (
     <div className="min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-xl">
-        <div className="mb-12 flex justify-center gap-2">
+        <div
+          className="mb-12 flex justify-center gap-2"
+          role="progressbar"
+          aria-label="Getting started"
+          aria-valuemin={1}
+          aria-valuemax={STEPS.length}
+          aria-valuenow={step + 1}
+        >
           {STEPS.map((_, i) => (
             <div 
               key={i} 
-              className={`h-1.5 rounded-full transition-all duration-500 ${i <= step ? 'w-12 bg-[#4A90E2]' : 'w-4 bg-gray-200'}`} 
+              aria-hidden="true"
+              className={`h-1.5 rounded-full transition-all duration-500 ${i <= step ? 'w-12 bg-[#EFAE93]' : 'w-4 bg-[#FFF1E8]/20'}`}
             />
           ))}
         </div>
@@ -123,34 +131,40 @@ export default function OnboardingFlow() {
           <AnimatePresence mode="wait">
             <motion.div
               key={step}
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 14, scale: 0.99 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.4 }}
+              exit={{ opacity: 0, x: -14, scale: 0.99 }}
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               className="space-y-8"
             >
               <div>
                 <h2 className="text-3xl font-serif font-bold mb-3">{currentStep.title}</h2>
-                <p className="text-gray-500 leading-relaxed">{currentStep.description}</p>
+                <p className="text-[#E9D8D1]/75 leading-relaxed">{currentStep.description}</p>
               </div>
 
               {step === 0 && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
-                    <button
+                    <motion.button
                       onClick={() => updateOnboarding({ isAnonymous: true })}
-                      className={`p-6 rounded-3xl border-2 transition-all flex flex-col items-center gap-4 ${user?.isAnonymous ? 'border-[#8B93FF] bg-[#8B93FF]/10' : 'border-white/5 hover:border-white/10'}`}
+                      aria-pressed={user?.isAnonymous}
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.97 }}
+                      className={`p-6 rounded-3xl border-2 transition-all flex flex-col items-center gap-4 ${user?.isAnonymous ? 'border-[#EFAE93] bg-[#EFAE93]/10' : 'border-white/10 hover:border-white/20'}`}
                     >
-                      <Ghost className={`w-10 h-10 ${user?.isAnonymous ? 'text-[#8B93FF]' : 'text-white/20'}`} />
+                      <Ghost className={`w-10 h-10 ${user?.isAnonymous ? 'text-[#EFAE93]' : 'text-[#F5ECE7]/60'}`} />
                       <span className="font-semibold text-sm tracking-tight">Anonymous</span>
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
                       onClick={() => updateOnboarding({ isAnonymous: false })}
-                      className={`p-6 rounded-3xl border-2 transition-all flex flex-col items-center gap-4 ${!user?.isAnonymous ? 'border-[#8B93FF] bg-[#8B93FF]/10' : 'border-white/5 hover:border-white/10'}`}
+                      aria-pressed={!user?.isAnonymous}
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.97 }}
+                      className={`p-6 rounded-3xl border-2 transition-all flex flex-col items-center gap-4 ${!user?.isAnonymous ? 'border-[#EFAE93] bg-[#EFAE93]/10' : 'border-white/10 hover:border-white/20'}`}
                     >
-                      <User className={`w-10 h-10 ${!user?.isAnonymous ? 'text-[#8B93FF]' : 'text-white/20'}`} />
+                      <User className={`w-10 h-10 ${!user?.isAnonymous ? 'text-[#EFAE93]' : 'text-[#F5ECE7]/60'}`} />
                       <span className="font-semibold text-sm tracking-tight">Use Name</span>
-                    </button>
+                    </motion.button>
                   </div>
                   {!user?.isAnonymous && (
                     <input
@@ -158,7 +172,7 @@ export default function OnboardingFlow() {
                       onChange={(event) => updateOnboarding({ name: event.target.value })}
                       maxLength={80}
                       placeholder="Name to use (optional)"
-                      className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 outline-none focus:ring-2 focus:ring-[#8B93FF]/20 text-white/80"
+                      className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 outline-none focus:ring-2 focus:ring-[#EFAE93]/30 text-white/90 placeholder:text-[#F5ECE7]/55"
                     />
                   )}
                 </div>
@@ -170,7 +184,7 @@ export default function OnboardingFlow() {
                     value={user?.currentStruggle}
                     onChange={(e) => updateOnboarding({ currentStruggle: e.target.value })}
                     placeholder="Describe what's on your mind... (optional)"
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:ring-2 focus:ring-[#8B93FF]/20 min-h-[120px] resize-none outline-none text-white/80"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:ring-2 focus:ring-[#EFAE93]/30 min-h-[120px] resize-none outline-none text-white/90 placeholder:text-[#F5ECE7]/55"
                   />
                   <div className="flex flex-wrap gap-2">
                     {TAGS.map(tag => (
@@ -184,7 +198,9 @@ export default function OnboardingFlow() {
                             updateOnboarding({ tags: [...tags, tag] });
                           }
                         }}
-                        className={`px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all border ${user?.tags.includes(tag) ? 'bg-[#8B93FF] text-black border-[#8B93FF]' : 'bg-white/5 text-white/40 border-white/10 hover:bg-white/10'}`}
+                        aria-pressed={user?.tags.includes(tag)}
+                        whileTap={{ scale: 0.95 }}
+                        className={`px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all border ${user?.tags.includes(tag) ? 'bg-[#EFAE93] text-[#38242A] border-[#EFAE93]' : 'bg-white/5 text-white/60 border-white/10 hover:bg-white/10'}`}
                       >
                         {tag}
                       </button>
@@ -201,37 +217,39 @@ export default function OnboardingFlow() {
                       min="1"
                       max="10"
                       value={user?.intensity || 5}
+                      aria-label="How intense this feeling is"
+                      aria-valuetext={`${user?.intensity || 5} out of 10`}
                       onChange={(e) => updateOnboarding({ intensity: parseInt(e.target.value) })}
-                      className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#8B93FF]"
+                      className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#EFAE93]"
                     />
-                    <div className="flex justify-between mt-4 text-[10px] font-bold text-white/20 uppercase tracking-widest">
+                    <div className="flex justify-between mt-4 text-[10px] font-bold text-[#F5ECE7]/65 uppercase tracking-widest">
                       <span>Light</span>
                       <span>Heavy</span>
                     </div>
                   </div>
                   <div className="text-center">
-                    <span className="text-7xl font-sans font-light text-[#8B93FF]">{user?.intensity}</span>
+                    <span className="text-7xl font-sans font-light text-[#EFAE93]">{user?.intensity}</span>
                   </div>
                 </div>
               )}
 
               <div className="flex gap-4 pt-4">
                 {step > 0 && (
-                  <button onClick={handleBack} className="button-secondary px-6">
+                  <motion.button onClick={handleBack} whileTap={{ scale: 0.97 }} className="button-secondary px-6">
                     <ChevronLeft className="w-5 h-5" />
-                  </button>
+                  </motion.button>
                 )}
-                <button onClick={handleNext} className="button-primary flex-1 flex justify-center items-center gap-2">
+                <motion.button onClick={handleNext} whileTap={{ scale: 0.98 }} className="button-primary flex-1 flex justify-center items-center gap-2">
                   {saving ? 'Saving…' : step === STEPS.length - 1 ? 'Start Healing' : 'Continue'}
                   <ChevronRight className="w-5 h-5" />
-                </button>
+                </motion.button>
               </div>
               {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
             </motion.div>
           </AnimatePresence>
         </div>
         
-        <p className="text-center mt-8 text-[#F5B69A] text-sm">
+        <p className="text-center mt-8 text-[#F2B69B] text-sm">
           Early preview. Avoid entering sensitive details; SoulBridge is not a crisis service.
         </p>
       </div>

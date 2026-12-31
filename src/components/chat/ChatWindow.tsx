@@ -132,27 +132,27 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
   return (
     <div className={cn(
       "flex flex-col h-full glass-card border-white/10 shadow-2xl relative",
-      isAISession && "bg-gradient-to-b from-[#8B93FF]/5 to-black/40"
+      isAISession && "bg-gradient-to-b from-[#EFAE93]/5 to-[#241A20]/40"
     )}>
       {/* Header */}
-      <header className="px-6 py-4 border-b border-white/5 flex justify-between items-center bg-black/20 backdrop-blur-md z-10">
+      <header className="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-[#34262D] z-10">
         <div className="flex items-center gap-3">
           <div className={cn(
             "w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold border border-white/20",
             isAISession 
-              ? "bg-gradient-to-b from-[#8B93FF] to-[#1e293b]" 
-              : "bg-gradient-to-b from-purple-500/20 to-black/40"
+              ? "bg-gradient-to-b from-[#EFAE93] to-[#60424D]"
+              : "bg-gradient-to-b from-[#D3A0B7]/25 to-[#241A20]/50"
           )}>
             {targetName[0]}
           </div>
           <div>
             <h4 className="text-sm font-medium flex items-center gap-2">
               {targetName}
-              {isAISession && <span className="text-[9px] px-1.5 py-0.5 bg-indigo-500/20 text-[#8B93FF] rounded uppercase tracking-widest font-bold">SoulBridge AI</span>}
+              {isAISession && <span className="text-[9px] px-1.5 py-0.5 bg-[#D3A0B7]/15 text-[#F2B69B] rounded uppercase tracking-widest font-bold">SoulBridge AI</span>}
             </h4>
             <p className={cn(
               "text-[10px] flex items-center gap-1 font-bold tracking-tighter uppercase",
-              isOnline ? "text-green-400" : "text-white/20"
+              isOnline ? "text-[#A8D8B8]" : "text-[#F5ECE7]/60"
             )}>
               <span className={cn("w-1 h-1 rounded-full", isOnline ? "bg-green-400" : "bg-white/10")} />
               {isOnline ? 'Ready to chat' : 'Peer support'}
@@ -163,7 +163,7 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
           <button className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-full text-xs font-medium border border-white/10 transition-colors">
             Safety Options
           </button>
-          <button className="p-2 text-white/40 hover:text-white transition-colors" onClick={onClose}>
+          <button className="p-2 text-[#F5ECE7]/70 hover:text-[#FFF7F1] transition-colors" onClick={onClose}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -180,7 +180,7 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
           if (msg.isSystem) {
              return (
                <div key={msg.id} className="text-center">
-                  <span className="px-4 py-1.5 bg-white/5 text-white/30 rounded-full text-[10px] font-bold uppercase tracking-widest border border-white/5">
+                  <span className="px-4 py-1.5 bg-white/5 text-[#F5ECE7]/70 rounded-full text-[10px] font-bold uppercase tracking-widest border border-white/10">
                     {msg.text}
                   </span>
                </div>
@@ -199,17 +199,17 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
               )}
             >
               <div className={cn(
-                "max-w-[85%] px-5 py-4 rounded-2xl border backdrop-blur-sm",
+                "max-w-[85%] px-5 py-4 rounded-2xl border",
                 isMe 
-                  ? "bg-[#3B3486]/40 text-white rounded-tr-none border-white/10" 
-                  : "bg-white/[0.05] text-white/80 rounded-tl-none border-white/5"
+                  ? "bg-[#765364]/70 text-[#FFF7F1] rounded-tr-none border-white/15"
+                  : "bg-[#FFF1E8]/[0.07] text-[#F5ECE7]/90 rounded-tl-none border-white/10"
               )}>
                 {msg.type === 'ai' && !isMe && (
-                   <p className="text-[10px] uppercase tracking-widest text-[#8B93FF] mb-2 font-bold opacity-80">SoulAI Response</p>
+                   <p className="text-[10px] uppercase tracking-widest text-[#F2B69B] mb-2 font-bold">SoulAI Response</p>
                 )}
                 <p className={cn(
                   "text-[14px] leading-relaxed",
-                  msg.type === 'ai' && !isMe && "italic text-[#8B93FF]/90 font-light"
+                  msg.type === 'ai' && !isMe && "italic text-[#F2B69B] font-light"
                 )}>{msg.text}</p>
                 <p className={cn(
                   "text-[10px] mt-2 font-medium opacity-20",
@@ -224,7 +224,7 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
       </div>
 
       {/* Input area */}
-      <footer className="p-4 bg-black/20 backdrop-blur-md border-t border-white/5">
+      <footer className="p-4 bg-[#34262D] border-t border-white/10">
         <div className="bg-white/5 border border-white/10 rounded-2xl flex items-center p-2">
           <input
             type="text"
@@ -238,7 +238,7 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
             }}
             disabled={sending}
             placeholder="Type something safe..."
-            className="bg-transparent flex-1 px-4 text-sm outline-none placeholder:text-white/20 h-10"
+            className="bg-transparent flex-1 px-4 text-sm outline-none placeholder:text-[#F5ECE7]/60 h-10"
           />
           <button 
             onClick={() => void handleSend()}
@@ -246,8 +246,8 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
             className={cn(
               "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
               inputText.trim() 
-                ? "bg-[#8B93FF] text-black hover:bg-[#7a82ff] shadow-lg shadow-[#8B93FF]/20" 
-                : "bg-white/5 text-white/20"
+                ? "bg-[#EFAE93] text-[#38242A] hover:bg-[#FFC0A6] shadow-lg shadow-[#EFAE93]/20"
+                : "bg-white/5 text-[#F5ECE7]/60"
             )}
           >
             <Send className="w-5 h-5" />
@@ -255,8 +255,8 @@ export default function ChatWindow({ onClose, isAISession = false }: ChatWindowP
         </div>
         {error && <p role="alert" className="mt-2 text-center text-xs text-red-300">{error}</p>}
         <div className="mt-3 flex justify-center gap-6">
-           <span className="text-[9px] text-white/20 uppercase tracking-[0.2em] font-bold">Saved to this conversation</span>
-           <span className="text-[9px] text-white/20 uppercase tracking-[0.2em] font-bold">Visible to matched peers</span>
+           <span className="text-[9px] text-[#F5ECE7]/65 uppercase tracking-[0.2em] font-bold">Saved to this conversation</span>
+           <span className="text-[9px] text-[#F5ECE7]/65 uppercase tracking-[0.2em] font-bold">Visible to matched peers</span>
         </div>
       </footer>
     </div>
