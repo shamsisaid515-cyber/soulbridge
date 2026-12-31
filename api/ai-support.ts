@@ -1,6 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
 import type { Request, Response } from 'express';
-import { isAiSupportRequest } from '../src/lib/ai-support-contract';
 import type {
   AiSupportConfiguration,
   AiSupportError,
@@ -10,6 +9,20 @@ import type {
 
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_CONTEXT_LENGTH = 2000;
+
+function isAiSupportRequest(value: unknown): value is AiSupportRequest {
+  return typeof value === 'object'
+    && value !== null
+    && 'message' in value
+    && typeof value.message === 'string'
+    && 'tags' in value
+    && Array.isArray(value.tags)
+    && value.tags.every((tag) => typeof tag === 'string')
+    && 'intensity' in value
+    && typeof value.intensity === 'number'
+    && 'currentStruggle' in value
+    && typeof value.currentStruggle === 'string';
+}
 
 export default async function aiSupportHandler(req: Request, res: Response) {
   res.setHeader('Cache-Control', 'no-store');
